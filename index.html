@@ -1,0 +1,666 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>Gear Leap - Free HTML5 Game</title>
+<meta name="description" content="Play Gear Leap - Tap to jump gaps and collect random steampunk powerups in a clockwork world.">
+<meta name="theme-color" content="#1a0a2e">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Gear Leap - Free HTML5 Game">
+<meta property="og:description" content="Play Gear Leap - Tap to jump gaps and collect random steampunk powerups in a clockwork world.">
+<meta property="og:url" content="https://balinti.github.io/gear-leap/">
+<meta property="og:image" content="https://balinti.github.io/gear-leap/">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="Gear Leap - Free HTML5 Game">
+<meta name="twitter:description" content="Play Gear Leap - Tap to jump gaps and collect random steampunk powerups in a clockwork world.">
+<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-4099346100621490" crossorigin="anonymous"></script>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+html,body{width:100%;height:100%;background:#0d0618;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;font-family:'Segoe UI',Arial,sans-serif;overflow-x:hidden}
+#wrap{position:relative;width:100%;max-width:420px;height:100dvh;max-height:750px;display:flex;flex-direction:column;align-items:center;justify-content:center;background:linear-gradient(180deg,#1a0a2e 0%,#0d1a2e 60%,#0a1a12 100%)}
+canvas{display:block;touch-action:none;cursor:pointer}
+.overlay{position:absolute;top:0;left:0;width:100%;height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;pointer-events:none;z-index:10}
+.overlay.active{pointer-events:auto}
+#startScreen,#gameoverScreen{background:rgba(10,4,20,0.88);border-radius:16px;padding:32px 28px;text-align:center;max-width:320px;width:90%;border:1px solid rgba(255,255,255,0.08);box-shadow:0 0 40px rgba(120,60,255,0.3)}
+.game-title{font-size:2.4rem;font-weight:900;letter-spacing:2px;background:linear-gradient(90deg,#ff6b35,#f7c948,#4fc3f7);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;line-height:1.1;margin-bottom:4px}
+.game-subtitle{color:#aaa;font-size:0.85rem;margin-bottom:20px;letter-spacing:1px}
+.tap-hint{color:#e0d0ff;font-size:1.1rem;font-weight:600;animation:pulse 1.4s ease-in-out infinite}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:0.4}}
+.how-to{margin-top:16px;color:#888;font-size:0.78rem;line-height:1.6;text-align:left}
+.how-to b{color:#ccc}
+#gameoverScreen h2{color:#ff6b35;font-size:1.6rem;font-weight:800;margin-bottom:12px}
+.score-row{display:flex;justify-content:space-between;gap:24px;margin-bottom:16px}
+.score-item{text-align:center}
+.score-item .label{color:#888;font-size:0.7rem;letter-spacing:1px;text-transform:uppercase}
+.score-item .val{color:#f7c948;font-size:1.8rem;font-weight:900}
+.hint-text{color:#aaa;font-size:0.78rem;margin-bottom:14px;min-height:18px}
+.phase-badge{display:inline-block;padding:2px 10px;border-radius:20px;font-size:0.75rem;font-weight:700;letter-spacing:1px;margin-bottom:12px}
+.badge-A{background:rgba(255,120,50,0.2);border:1px solid #ff7832;color:#ff9f60}
+.badge-B{background:rgba(80,180,255,0.2);border:1px solid #50b4ff;color:#80ccff}
+.btn{display:inline-block;margin-top:6px;padding:12px 28px;border-radius:30px;font-size:1rem;font-weight:700;cursor:pointer;border:none;outline:none;letter-spacing:1px;transition:transform 0.1s,opacity 0.1s}
+.btn-primary{background:linear-gradient(90deg,#7b2fff,#ff6b35);color:#fff}
+.btn-primary:active{transform:scale(0.96);opacity:0.85}
+.btn-share{background:rgba(255,255,255,0.08);color:#ccc;border:1px solid rgba(255,255,255,0.15);margin-left:8px;padding:10px 18px;font-size:0.85rem}
+.btn-share:active{transform:scale(0.96)}
+#challengeBanner{position:absolute;top:8px;left:50%;transform:translateX(-50%);background:rgba(247,201,72,0.15);border:1px solid #f7c948;border-radius:20px;padding:4px 14px;color:#f7c948;font-size:0.75rem;font-weight:700;letter-spacing:1px;white-space:nowrap;display:none;z-index:20}
+#howto{width:100%;max-width:420px;padding:16px 20px 24px;color:#666;font-size:0.8rem;line-height:1.7}
+#howto h3{color:#888;font-size:0.85rem;margin-bottom:6px;letter-spacing:1px;text-transform:uppercase}
+#howto ul{padding-left:16px}
+#howto li{margin-bottom:2px}
+#copyMsg{position:fixed;bottom:24px;left:50%;transform:translateX(-50%);background:#222;color:#f7c948;padding:8px 18px;border-radius:20px;font-size:0.85rem;opacity:0;pointer-events:none;transition:opacity 0.3s;z-index:100}
+</style>
+</head>
+<body>
+<div id="wrap">
+  <div id="challengeBanner">CHALLENGE: Beat <span id="challengeTarget">0</span></div>
+  <canvas id="c"></canvas>
+  <div class="overlay active" id="startOverlay">
+    <div id="startScreen">
+      <div class="game-title">GEAR LEAP</div>
+      <div class="game-subtitle">PHASE SHIFT</div>
+      <div class="how-to">
+        <b>Two phases.</b> Gear teeth exist in <b style="color:#ff9f60">Phase A</b> or <b style="color:#80ccff">Phase B</b>.<br>
+        Tap to toggle phases. Land only on <b>solid teeth</b>.<br>
+        <b>Perfect Shift</b> near a tooth edge = combo bonus!
+      </div>
+      <br>
+      <div class="tap-hint">Tap to Start</div>
+    </div>
+  </div>
+  <div class="overlay" id="gameoverOverlay">
+    <div id="gameoverScreen">
+      <h2>GEAR BROKEN</h2>
+      <div class="score-row">
+        <div class="score-item"><div class="label">Score</div><div class="val" id="goScore">0</div></div>
+        <div class="score-item"><div class="label">Best</div><div class="val" id="goBest">0</div></div>
+      </div>
+      <div class="hint-text" id="timingHint"></div>
+      <button class="btn btn-primary" id="retryBtn">Tap to Retry</button>
+      <button class="btn btn-share" id="shareBtn">Share</button>
+    </div>
+  </div>
+</div>
+<section id="howto">
+  <h3>How to Play — Gear Leap</h3>
+  <ul>
+    <li>The runner moves around a rotating gear track automatically.</li>
+    <li>Tap / Space / Enter to switch between <b>Phase A</b> (warm) and <b>Phase B</b> (cool).</li>
+    <li>Each phase has its own set of solid teeth. Missing a tooth means game over.</li>
+    <li>Toggle phase near a tooth edge for a <b>Perfect Shift</b> — builds your combo multiplier.</li>
+    <li>Score = distance × combo multiplier. Speed increases over time. Good luck!</li>
+  </ul>
+</section>
+<div id="copyMsg">Link copied!</div>
+
+<script>
+(function(){
+'use strict';
+
+// ── URL param challenge ─────────────────────────────────────────────────────
+const params = new URLSearchParams(location.search);
+const challengeTarget = parseInt(params.get('challenge')) || 0;
+if(challengeTarget > 0){
+  document.getElementById('challengeBanner').style.display='block';
+  document.getElementById('challengeTarget').textContent = challengeTarget;
+}
+
+// ── Const ───────────────────────────────────────────────────────────────────
+const BEST_KEY = 'glps_best';
+const DPR = Math.min(window.devicePixelRatio||1, 2);
+const TWO_PI = Math.PI * 2;
+const TOOTH_COUNT = 32; // total slots around the gear
+const RUNNER_RADIUS_FRAC = 0.72; // fraction of gear radius where runner sits
+const PERFECT_WINDOW_FRAC = 0.12; // fraction of tooth arc that counts as perfect
+const STEP_DURATION_BASE = 0.22; // seconds per step at start
+const BASE_GEAR_SPEED = 0.55; // rad/sec
+const RUNNER_SPEED_BASE = 0.85; // teeth/sec
+const VOID_PERIOD = 8; // every N teeth a shared void gap appears
+const COMBO_MAX = 8;
+
+// ── Canvas setup ────────────────────────────────────────────────────────────
+const wrap = document.getElementById('wrap');
+const canvas = document.getElementById('c');
+const ctx = canvas.getContext('2d');
+
+function resize(){
+  const r = wrap.getBoundingClientRect();
+  canvas.style.width = r.width + 'px';
+  canvas.style.height = r.height + 'px';
+  canvas.width = Math.round(r.width * DPR);
+  canvas.height = Math.round(r.height * DPR);
+  ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+}
+resize();
+window.addEventListener('resize', resize);
+
+// ── Seeded RNG ───────────────────────────────────────────────────────────────
+function makeRng(seed){
+  let s = seed >>> 0;
+  return function(){
+    s ^= s << 13; s ^= s >>> 17; s ^= s << 5;
+    return ((s >>> 0) / 0xFFFFFFFF);
+  };
+}
+
+// ── Pattern generation ───────────────────────────────────────────────────────
+// Returns array of length TOOTH_COUNT; values: 0=void, 1=phaseA, 2=phaseB
+function genPattern(seed){
+  const rng = makeRng(seed);
+  const pat = new Uint8Array(TOOTH_COUNT);
+  for(let i = 0; i < TOOTH_COUNT; i++){
+    if(i % VOID_PERIOD === 0){
+      pat[i] = 0; // shared void
+    } else {
+      // assign A or B; adjacent of same phase cluster for playability
+      const prev = i > 0 ? pat[i-1] : 0;
+      let r = rng();
+      if(prev === 1){ pat[i] = r < 0.7 ? 1 : 2; }
+      else if(prev === 2){ pat[i] = r < 0.7 ? 2 : 1; }
+      else { pat[i] = r < 0.5 ? 1 : 2; }
+    }
+  }
+  // ensure never 5+ same in a row (fix long stretches)
+  for(let pass = 0; pass < 3; pass++){
+    for(let i = 4; i < TOOTH_COUNT; i++){
+      if(pat[i]!==0 && pat[i]===pat[i-1] && pat[i]===pat[i-2] && pat[i]===pat[i-3] && pat[i]===pat[i-4]){
+        pat[i] = pat[i]===1 ? 2 : 1;
+      }
+    }
+  }
+  return pat;
+}
+
+// ── State ────────────────────────────────────────────────────────────────────
+let state = 'start'; // start|playing|gameover
+let score = 0;
+let combo = 0;
+let phase = 1; // 1=A, 2=B
+let gearAngle = 0;
+let runnerAngle = 0; // angle on the gear (in tooth units * TWO_PI/TOOTH_COUNT)
+let runnerTooth = 0; // current tooth index (float, integer = on a tooth)
+let stepT = 0;
+let stepDuration = STEP_DURATION_BASE;
+let gearSpeed = BASE_GEAR_SPEED;
+let runnerSpeed = RUNNER_SPEED_BASE;
+let pattern = genPattern(42);
+let hue = 200;
+let lastActionErr = null; // null or {ms, dir}
+let died = false;
+let bestScore = parseInt(localStorage.getItem(BEST_KEY)||'0');
+let shakeX = 0, shakeY = 0, shakeDecay = 0;
+let flashAlpha = 0, flashColor = 'rgba(255,120,50,';
+let lastTime = 0;
+let difficulty = 0; // 0..1 grows over time
+let particles = [];
+let scoreFloat = 0;
+let runnerSlot = 0; // integer tooth index runner is currently on
+
+// ── Particles ────────────────────────────────────────────────────────────────
+function spawnSparks(x, y, count, hue, size=3){
+  for(let i=0;i<count;i++){
+    const a = Math.random()*TWO_PI;
+    const spd = 60 + Math.random()*140;
+    particles.push({x,y,vx:Math.cos(a)*spd,vy:Math.sin(a)*spd,life:1,decay:1.8+Math.random()*1.4,r:size*(0.5+Math.random()),hue,type:'spark'});
+  }
+}
+function spawnSmoke(x, y){
+  for(let i=0;i<3;i++){
+    particles.push({x:x+(Math.random()-0.5)*10,y:y+(Math.random()-0.5)*10,vx:(Math.random()-0.5)*20,vy:-20-Math.random()*30,life:1,decay:1.8,r:5+Math.random()*6,hue:200,type:'smoke'});
+  }
+}
+function spawnBurst(x, y){
+  spawnSparks(x, y, 30, hue, 5);
+  spawnSparks(x, y, 20, hue+60, 3);
+  for(let i=0;i<8;i++){
+    const a = (i/8)*TWO_PI;
+    particles.push({x,y,vx:Math.cos(a)*220,vy:Math.sin(a)*220,life:1,decay:1.2,r:8,hue:hue+120,type:'ring'});
+  }
+}
+function updateParticles(dt){
+  for(let i=particles.length-1;i>=0;i--){
+    const p=particles[i];
+    p.x+=p.vx*dt; p.y+=p.vy*dt;
+    p.vy += (p.type==='smoke'?-30:80)*dt;
+    p.life-=p.decay*dt;
+    if(p.life<=0) particles.splice(i,1);
+  }
+}
+function drawParticles(){
+  for(const p of particles){
+    ctx.save();
+    ctx.globalAlpha = Math.max(0,p.life)*0.9;
+    if(p.type==='smoke'){
+      ctx.fillStyle=`hsl(${p.hue},20%,60%)`;
+      ctx.beginPath(); ctx.arc(p.x,p.y,p.r*p.life+2,0,TWO_PI); ctx.fill();
+    } else if(p.type==='ring'){
+      ctx.strokeStyle=`hsl(${p.hue},80%,70%)`;
+      ctx.lineWidth=2;
+      ctx.beginPath(); ctx.arc(p.x,p.y,p.r,0,TWO_PI); ctx.stroke();
+    } else {
+      ctx.fillStyle=`hsl(${p.hue},90%,65%)`;
+      ctx.beginPath(); ctx.arc(p.x,p.y,p.r,0,TWO_PI); ctx.fill();
+    }
+    ctx.restore();
+  }
+}
+
+// ── Shake ────────────────────────────────────────────────────────────────────
+function shake(str){
+  shakeX=(Math.random()-0.5)*str; shakeY=(Math.random()-0.5)*str; shakeDecay=str;
+}
+
+// ── Flash ────────────────────────────────────────────────────────────────────
+function flash(color, alpha){
+  flashColor=color; flashAlpha=alpha;
+}
+
+// ── Phase toggle ─────────────────────────────────────────────────────────────
+function togglePhase(){
+  if(state!=='playing') return;
+  const prevPhase=phase;
+  phase = phase===1 ? 2 : 1;
+
+  // detect perfect: how close to a tooth boundary are we?
+  const frac = runnerTooth - Math.floor(runnerTooth);
+  const nearEdge = Math.min(frac, 1-frac);
+  const isPerfect = nearEdge < PERFECT_WINDOW_FRAC;
+
+  if(isPerfect){
+    combo = Math.min(combo+1, COMBO_MAX);
+    shake(4);
+    spawnSparks(runnerWorldX(), runnerWorldY(), 12, phase===1?30:200, 4);
+    flash(phase===1?'rgba(255,120,50,':'rgba(80,180,255,', 0.18);
+    // record timing as "perfect" — err = 0 conceptually
+    lastActionErr = {ms:0, dir:'perfect'};
+  } else {
+    // not perfect — record how close
+    const toothArc = 1 / TOOTH_COUNT; // full circle fraction
+    const errRad = nearEdge * TWO_PI;
+    const errSec = errRad / (runnerSpeed * TWO_PI / TOOTH_COUNT * TOOTH_COUNT); // rough
+    const errMs = Math.round(Math.min(nearEdge / PERFECT_WINDOW_FRAC, 5) * 60);
+    const dir = frac < 0.5 ? 'early' : 'late';
+    lastActionErr = {ms: Math.max(10,errMs), dir};
+    shake(2);
+    spawnSparks(runnerWorldX(), runnerWorldY(), 6, phase===1?30:200, 3);
+    flash(phase===1?'rgba(255,120,50,':'rgba(80,180,255,', 0.10);
+    combo = Math.max(0, combo-1);
+  }
+}
+
+// ── Geometry helpers ──────────────────────────────────────────────────────────
+function getGearCenter(){
+  const W=canvas.width/DPR, H=canvas.height/DPR;
+  return {x:W/2, y:H*0.52};
+}
+function getGearRadius(){
+  const W=canvas.width/DPR, H=canvas.height/DPR;
+  return Math.min(W,H)*0.36;
+}
+function runnerWorldX(){
+  const c=getGearCenter(), R=getGearRadius();
+  return c.x + Math.cos(runnerAngle)*R*RUNNER_RADIUS_FRAC;
+}
+function runnerWorldY(){
+  const c=getGearCenter(), R=getGearRadius();
+  return c.y + Math.sin(runnerAngle)*R*RUNNER_RADIUS_FRAC;
+}
+
+// ── Step logic ────────────────────────────────────────────────────────────────
+function onStep(){
+  runnerSlot = Math.round(runnerTooth) % TOOTH_COUNT;
+  if(runnerSlot < 0) runnerSlot += TOOTH_COUNT;
+  const tooth = pattern[runnerSlot];
+
+  // smoke on step
+  spawnSmoke(runnerWorldX(), runnerWorldY());
+
+  if(tooth === 0){
+    // void — immediate game over
+    triggerDeath();
+    return;
+  }
+  if(tooth !== phase){
+    // wrong phase — game over
+    triggerDeath();
+    return;
+  }
+  // safe step
+  score = Math.floor(scoreFloat);
+}
+
+function triggerDeath(){
+  died = true;
+  state = 'gameover';
+  shake(18);
+  spawnBurst(runnerWorldX(), runnerWorldY());
+  flash('rgba(255,40,40,', 0.5);
+  if(score > bestScore){
+    bestScore = score;
+    localStorage.setItem(BEST_KEY, bestScore);
+  }
+  showGameover();
+}
+
+// ── Gameover screen ───────────────────────────────────────────────────────────
+function showGameover(){
+  document.getElementById('goScore').textContent = score;
+  document.getElementById('goBest').textContent = bestScore;
+  let hint = '';
+  if(lastActionErr){
+    if(lastActionErr.dir==='perfect') hint = 'Last shift was Perfect!';
+    else hint = lastActionErr.dir==='early'
+      ? `Too early by ~${lastActionErr.ms}ms`
+      : `Too late by ~${lastActionErr.ms}ms`;
+  }
+  document.getElementById('timingHint').textContent = hint;
+  const go = document.getElementById('gameoverOverlay');
+  go.classList.add('active');
+}
+
+// ── Reset / start ─────────────────────────────────────────────────────────────
+function startGame(){
+  score = 0; scoreFloat = 0; combo = 0; phase = 1;
+  gearAngle = 0; runnerTooth = 0; runnerAngle = -Math.PI/2;
+  stepT = 0; difficulty = 0; died = false;
+  stepDuration = STEP_DURATION_BASE;
+  gearSpeed = BASE_GEAR_SPEED;
+  runnerSpeed = RUNNER_SPEED_BASE;
+  particles.length = 0;
+  shakeX=0; shakeY=0; shakeDecay=0; flashAlpha=0;
+  lastActionErr = null;
+  pattern = genPattern(Math.floor(Math.random()*99999)+1);
+  state = 'playing';
+  document.getElementById('startOverlay').classList.remove('active');
+  document.getElementById('gameoverOverlay').classList.remove('active');
+}
+
+// ── Input ─────────────────────────────────────────────────────────────────────
+function handleInput(){
+  if(state==='start'){ startGame(); return; }
+  if(state==='gameover'){ startGame(); return; }
+  if(state==='playing'){ togglePhase(); }
+}
+canvas.addEventListener('pointerdown', e=>{e.preventDefault(); handleInput();});
+document.addEventListener('keydown', e=>{
+  if(e.code==='Space'||e.code==='Enter'){ e.preventDefault(); handleInput(); }
+});
+document.getElementById('retryBtn').addEventListener('click', startGame);
+
+// ── Share ─────────────────────────────────────────────────────────────────────
+document.getElementById('shareBtn').addEventListener('click', async ()=>{
+  const url = `https://balinti.github.io/gear-leap/?challenge=${score}`;
+  const text = `I scored ${score} on Gear Leap! Can you beat me? ${url}`;
+  if(navigator.share){
+    try{ await navigator.share({title:'Gear Leap',text,url}); }catch(e){}
+  } else {
+    try{ await navigator.clipboard.writeText(text); showCopyMsg(); }catch(e){}
+  }
+});
+function showCopyMsg(){
+  const m=document.getElementById('copyMsg');
+  m.style.opacity='1';
+  setTimeout(()=>m.style.opacity='0',1800);
+}
+
+// ── Draw ──────────────────────────────────────────────────────────────────────
+function drawGear(cx, cy, R, gearAngle, pattern, phase, combo){
+  const N = TOOTH_COUNT;
+  const toothArcHalf = (TWO_PI / N) * 0.38;
+  const outerR = R;
+  const innerR = R * 0.72;
+  const runnerR = R * RUNNER_RADIUS_FRAC;
+
+  // draw gear body
+  ctx.save();
+  ctx.beginPath();
+  for(let i=0;i<N;i++){
+    const a = gearAngle + (i/N)*TWO_PI;
+    const aIn0 = a - toothArcHalf*0.7;
+    const aIn1 = a - toothArcHalf;
+    const aOut0 = a - toothArcHalf;
+    const aOut1 = a + toothArcHalf;
+    const aIn2 = a + toothArcHalf;
+    const aIn3 = a + toothArcHalf*0.7;
+    if(i===0){
+      ctx.moveTo(cx+Math.cos(aIn0)*innerR, cy+Math.sin(aIn0)*innerR);
+    } else {
+      ctx.lineTo(cx+Math.cos(aIn0)*innerR, cy+Math.sin(aIn0)*innerR);
+    }
+    ctx.lineTo(cx+Math.cos(aOut0)*outerR, cy+Math.sin(aOut0)*outerR);
+    ctx.lineTo(cx+Math.cos(aOut1)*outerR, cy+Math.sin(aOut1)*outerR);
+    ctx.lineTo(cx+Math.cos(aIn2)*innerR, cy+Math.sin(aIn2)*innerR);
+    ctx.lineTo(cx+Math.cos(aIn3)*innerR, cy+Math.sin(aIn3)*innerR);
+  }
+  ctx.closePath();
+  const grad = ctx.createRadialGradient(cx,cy,innerR*0.3,cx,cy,outerR);
+  grad.addColorStop(0,`hsl(${hue+20},30%,14%)`);
+  grad.addColorStop(1,`hsl(${hue},40%,8%)`);
+  ctx.fillStyle=grad;
+  ctx.fill();
+  ctx.strokeStyle=`hsl(${hue},40%,30%)`;
+  ctx.lineWidth=1.5;
+  ctx.stroke();
+  ctx.restore();
+
+  // draw teeth with phase colors
+  for(let i=0;i<N;i++){
+    const a = gearAngle + (i/N)*TWO_PI;
+    const toothType = pattern[i];
+    let toothCol;
+    if(toothType===0) toothCol=null; // void
+    else if(toothType===1) toothCol=`hsl(25,90%,55%)`; // phase A warm
+    else toothCol=`hsl(200,90%,60%)`; // phase B cool
+
+    if(toothCol){
+      const aL = a - toothArcHalf;
+      const aR = a + toothArcHalf;
+      ctx.save();
+      ctx.beginPath();
+      ctx.arc(cx,cy,outerR,aL,aR);
+      ctx.arc(cx,cy,innerR,aR,aL,true);
+      ctx.closePath();
+      // dim if not current phase
+      ctx.globalAlpha = (toothType===phase) ? 0.85 : 0.22;
+      ctx.fillStyle=toothCol;
+      ctx.fill();
+      if(toothType===phase){
+        ctx.strokeStyle=toothCol;
+        ctx.lineWidth=0.5;
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+  }
+
+  // runner track ring
+  ctx.save();
+  ctx.beginPath();
+  ctx.arc(cx,cy,runnerR,0,TWO_PI);
+  ctx.strokeStyle=`hsla(${hue},50%,50%,0.15)`;
+  ctx.lineWidth=2;
+  ctx.stroke();
+  ctx.restore();
+}
+
+function drawRunner(cx, cy, R, runnerAngle, phase, combo){
+  const rr = R * RUNNER_RADIUS_FRAC;
+  const rx = cx + Math.cos(runnerAngle)*rr;
+  const ry = cy + Math.sin(runnerAngle)*rr;
+
+  // glow
+  const glow = ctx.createRadialGradient(rx,ry,0,rx,ry,18+combo*2);
+  const col = phase===1 ? `hsl(25,100%,65%)` : `hsl(200,100%,65%)`;
+  glow.addColorStop(0,phase===1?'rgba(255,140,60,0.6)':'rgba(60,160,255,0.6)');
+  glow.addColorStop(1,'rgba(0,0,0,0)');
+  ctx.save();
+  ctx.fillStyle=glow;
+  ctx.beginPath(); ctx.arc(rx,ry,18+combo*2,0,TWO_PI); ctx.fill();
+  ctx.restore();
+
+  // body
+  ctx.save();
+  ctx.fillStyle=col;
+  ctx.strokeStyle='#fff';
+  ctx.lineWidth=1.5;
+  ctx.shadowBlur=12;
+  ctx.shadowColor=col;
+  ctx.beginPath(); ctx.arc(rx,ry,7,0,TWO_PI); ctx.fill(); ctx.stroke();
+  ctx.restore();
+
+  // phase indicator dot
+  const dotR = 3;
+  ctx.save();
+  ctx.fillStyle=phase===1?'#fff':'#ddf';
+  ctx.beginPath(); ctx.arc(rx,ry,dotR,0,TWO_PI); ctx.fill();
+  ctx.restore();
+}
+
+function drawHUD(){
+  const W=canvas.width/DPR, H=canvas.height/DPR;
+  // score
+  ctx.save();
+  ctx.fillStyle='#fff';
+  ctx.font='bold 28px monospace';
+  ctx.textAlign='center';
+  ctx.shadowBlur=8; ctx.shadowColor=`hsl(${hue},80%,60%)`;
+  ctx.fillText(score, W/2, 44);
+  ctx.restore();
+
+  // combo
+  if(combo>0){
+    ctx.save();
+    ctx.fillStyle=`hsl(${hue+40},90%,70%)`;
+    ctx.font=`bold ${14+combo}px monospace`;
+    ctx.textAlign='center';
+    ctx.fillText(`×${combo} COMBO`, W/2, 68);
+    ctx.restore();
+  }
+
+  // phase badge
+  const phaseLabel = phase===1 ? 'PHASE A' : 'PHASE B';
+  const phaseCol = phase===1 ? '#ff9f60' : '#80ccff';
+  ctx.save();
+  ctx.fillStyle=phase===1?'rgba(255,100,30,0.18)':'rgba(60,160,255,0.18)';
+  const bw=88, bh=24, bx=W/2-bw/2, by=H-44;
+  ctx.beginPath(); roundRect(ctx,bx,by,bw,bh,12); ctx.fill();
+  ctx.strokeStyle=phaseCol; ctx.lineWidth=1.5;
+  ctx.stroke();
+  ctx.fillStyle=phaseCol;
+  ctx.font='bold 12px monospace';
+  ctx.textAlign='center'; ctx.textBaseline='middle';
+  ctx.fillText(phaseLabel, W/2, by+bh/2);
+  ctx.restore();
+
+  // challenge indicator
+  if(challengeTarget>0){
+    ctx.save();
+    const ahead = score - challengeTarget;
+    ctx.fillStyle = ahead>=0?'#f7c948':'#aaa';
+    ctx.font='11px monospace';
+    ctx.textAlign='left';
+    ctx.fillText(`vs ${challengeTarget}: ${ahead>=0?'+':''}${ahead}`, 12, 26);
+    ctx.restore();
+  }
+}
+
+function roundRect(ctx,x,y,w,h,r){
+  ctx.moveTo(x+r,y);
+  ctx.lineTo(x+w-r,y); ctx.quadraticCurveTo(x+w,y,x+w,y+r);
+  ctx.lineTo(x+w,y+h-r); ctx.quadraticCurveTo(x+w,y+h,x+w-r,y+h);
+  ctx.lineTo(x+r,y+h); ctx.quadraticCurveTo(x,y+h,x,y+h-r);
+  ctx.lineTo(x,y+r); ctx.quadraticCurveTo(x,y,x+r,y);
+}
+
+function drawStartHUD(){
+  // nothing extra needed — overlay handles it
+}
+
+// ── Main loop ─────────────────────────────────────────────────────────────────
+function loop(ts){
+  requestAnimationFrame(loop);
+  const dt = Math.min((ts - lastTime)/1000, 0.05);
+  lastTime = ts;
+
+  const W=canvas.width/DPR, H=canvas.height/DPR;
+
+  // update difficulty
+  if(state==='playing'){
+    difficulty = Math.min(1, difficulty + dt*0.012);
+    gearSpeed = BASE_GEAR_SPEED * (1 + difficulty*1.8);
+    runnerSpeed = RUNNER_SPEED_BASE * (1 + difficulty*1.4);
+    stepDuration = STEP_DURATION_BASE / (1 + difficulty*1.0);
+    hue = (hue + dt*8) % 360;
+
+    // advance gear angle
+    gearAngle += gearSpeed * dt;
+
+    // advance runner
+    const toothAdvance = runnerSpeed * dt;
+    runnerTooth += toothAdvance;
+    runnerAngle -= toothAdvance * (TWO_PI / TOOTH_COUNT);
+
+    // step event
+    stepT += dt;
+    if(stepT >= stepDuration){
+      stepT -= stepDuration;
+      if(!died) onStep();
+    }
+
+    // score accumulation
+    scoreFloat += dt * (8 + difficulty*18) * (1 + combo*0.4);
+    score = Math.floor(scoreFloat);
+  }
+
+  // shake update
+  if(shakeDecay>0){
+    shakeX=(Math.random()-0.5)*shakeDecay;
+    shakeY=(Math.random()-0.5)*shakeDecay;
+    shakeDecay=Math.max(0,shakeDecay-shakeDecay*8*dt);
+  } else { shakeX=0; shakeY=0; }
+
+  // flash update
+  if(flashAlpha>0) flashAlpha=Math.max(0,flashAlpha-dt*3);
+
+  // update particles
+  updateParticles(dt);
+
+  // ── draw ──────────────────────────────────────────────────────────────────
+  ctx.save();
+  ctx.translate(shakeX, shakeY);
+
+  // background
+  const bg=ctx.createLinearGradient(0,0,0,H);
+  bg.addColorStop(0,`hsl(${hue+160},30%,8%)`);
+  bg.addColorStop(1,`hsl(${hue+200},40%,4%)`);
+  ctx.fillStyle=bg; ctx.fillRect(0,0,W,H);
+
+  // gear + runner
+  const {x:cx, y:cy}=getGearCenter();
+  const R=getGearRadius();
+  drawGear(cx,cy,R,gearAngle,pattern,phase,combo);
+  if(state==='playing'||state==='gameover'){
+    drawRunner(cx,cy,R,runnerAngle,phase,combo);
+  }
+
+  // particles
+  drawParticles();
+
+  // hud
+  if(state==='playing') drawHUD();
+
+  // phase flash tint
+  if(flashAlpha>0){
+    ctx.fillStyle=flashColor+flashAlpha+')';
+    ctx.fillRect(0,0,W,H);
+  }
+
+  ctx.restore();
+}
+
+requestAnimationFrame(ts=>{ lastTime=ts; requestAnimationFrame(loop); });
+
+})();
+</script>
+</body>
+</html>
